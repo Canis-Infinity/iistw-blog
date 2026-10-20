@@ -77,8 +77,8 @@ export const metadata = {
         size: '256x256',
       },
       {
-        url: '/icon-364x364.png',
-        size: '364x364',
+        url: '/icon-384x384.png',
+        size: '384x384',
       },
       {
         url: '/icon-512x512.png',
