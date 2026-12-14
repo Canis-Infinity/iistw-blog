@@ -1,14 +1,12 @@
 'use client';
 import { API_BASE_URL } from '@/lib/config';
 
-import { useRef } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Button from '@/components/Button';
 import moment from 'moment';
 import 'moment/locale/zh-tw';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { notifyRequest } from '@/lib/notifyRequest';
 import Tippy from '@tippyjs/react';
 import 'tippy.js/dist/tippy.css';
 import axios from 'axios';
@@ -30,42 +28,15 @@ export default function Comment({
   handleFetchComment,
   replys,
 }) {
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme,
-  };
-
-  const deleteToast = useRef(null);
-
-  const handleDeleteComment = () => {
-    deleteToast.current = toast.loading('留言刪除中', { ...defaultProps });
-    axios
-      .delete(`${API_BASE_URL}/api/blog/comment/${commentData._id}`, {
+  const handleDeleteComment = async () => {
+    const res = await notifyRequest(
+      axios.delete(`${API_BASE_URL}/api/blog/comment/${commentData._id}`, {
         headers: { Authorization: userData.token },
-      })
-      .then((res) => {
-        toast.update(deleteToast.current, {
-          render: res.data.message,
-          type: res.status === 200 ? 'success' : 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-        if (res.status === 200) handleFetchComment();
-      })
-      .catch((error) => {
-        toast.update(deleteToast.current, {
-          render: String(error),
-          type: 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-      });
+      }),
+      '留言刪除中',
+    );
+    if (!res) return;
+    handleFetchComment();
   };
 
   return (

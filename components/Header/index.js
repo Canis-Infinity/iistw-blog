@@ -13,8 +13,7 @@ import { RiSearch2Line, RiSunLine, RiMoonLine, RiQuillPenFill, RiSettingsLine, R
 import { CgLogIn, CgLogOut } from 'react-icons/cg';
 import { TbArticle, TbBell } from 'react-icons/tb';
 import { useTheme } from 'next-themes';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from '@/components/ui/toast';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 import { getToken } from '@/utils/getToken';
@@ -75,22 +74,10 @@ export default function Header() {
     }
   }, [pathname, handleFetchNoti]);
 
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme: theme,
-    // transition: bounce,
-  };
-
   const handleLogout = () => {
     // localStorage.removeItem('token');
     Cookies.remove('token');
-    toast.success('登出成功！將於三秒後跳轉至登入頁！', {...defaultProps});
+    toast.add({ type: 'success', title: '登出成功！將於三秒後跳轉至登入頁！' });
     setTimeout(() => {
       router.push('/login');
     }, 3000);

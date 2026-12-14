@@ -6,8 +6,7 @@ import dynamic from 'next/dynamic';
 
 import Button from '@/components/Button';
 import Comment from '@/components/CommentWrapper/Comment';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
 import formStyles from '@/styles/form.module.css';
 import styles from './index.module.css';
@@ -27,17 +26,6 @@ export default function Floor({
   publisher,
   handleFetchComment,
 }) {
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme,
-  };
-
   const [replyVisible, setReplyVisible] = useState(false);
   const [replyEditorVisible, setReplyEditorVisible] = useState(false);
   const [text, setText] = useState('');
@@ -45,8 +33,6 @@ export default function Floor({
 
   const formRef = useRef(null);
   const editorRef = useRef(null);
-  const submitReplyToast = useRef(null);
-
   const handleReplyToggle = (status) => {
     setReplyVisible(status ? status : !replyVisible);
   };
@@ -87,11 +73,9 @@ export default function Floor({
     handleEditorPreview();
   }, [handleEditorPreview, replyEditorVisible]);
 
-  const handleReply = (event) => {
+  const handleReply = async (event) => {
     event.preventDefault();
     setBtnDisabled(true);
-
-    submitReplyToast.current = toast.loading('新增留言中', { ...defaultProps });
 
     const formData = new FormData(formRef.current);
     formData.append('articleId', commentData.articleId);
@@ -100,37 +84,20 @@ export default function Floor({
     formData.append('content', text);
     formData.append('publisher', publisher);
 
-    axios
-      .post(`${API_BASE_URL}/api/blog/comment`, formData, {
+    const res = await notifyRequest(
+      axios.post(`${API_BASE_URL}/api/blog/comment`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
           Authorization: userData.token,
         },
-      })
-      .then((res) => {
-        toast.update(submitReplyToast.current, {
-          render: res.data.message,
-          type: res.status === 200 ? 'success' : 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-
-        if (res.status === 200) {
-          setText('');
-          handleFetchComment();
-          handleReplyToggle(true);
-        }
-      })
-      .catch((error) => {
-        toast.update(submitReplyToast.current, {
-          render: String(error),
-          type: 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-        console.log(error);
-      })
-      .finally(() => setBtnDisabled(false));
+      }),
+      '新增留言中',
+    );
+    setBtnDisabled(false);
+    if (!res) return;
+    setText('');
+    handleFetchComment();
+    handleReplyToggle(true);
   };
 
   return (

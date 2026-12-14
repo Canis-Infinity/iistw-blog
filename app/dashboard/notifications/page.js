@@ -1,7 +1,6 @@
 'use client';
 import { API_BASE_URL } from '@/lib/config';
 import { useState, useEffect, useCallback } from 'react';
-import { useTheme } from 'next-themes';
 import Link from 'next/link';
 import Image from 'next/image';
 import Button from '@/components/Button';
@@ -14,8 +13,7 @@ import clsx from 'clsx';
 import styles from './index.module.css';
 import { MdChat } from 'react-icons/md';
 import { RiHeart3Fill } from 'react-icons/ri';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
 import { getToken } from '@/utils/getToken';
 
@@ -29,25 +27,11 @@ export default function Notifications() {
     }
   }, []);
 
-  const { theme } = useTheme();
-
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme: theme,
-    // transition: bounce,
-  };
 
   const [activeTab, setActiveTab] = useState('all');
 
@@ -119,30 +103,18 @@ export default function Notifications() {
     handleFetchNoti();
   }, [handleFetchNoti]);
 
-  const handleMarkAllAsRead = () => {
-    axios
-      .patch(`${API_BASE_URL}/api/blog/noti`, null, {
+  const handleMarkAllAsRead = async () => {
+    const res = await notifyRequest(
+      axios.patch(`${API_BASE_URL}/api/blog/noti`, null, {
         headers: {
           Authorization: userData.token,
         },
-      })
-      .then((res) => {
-        const { message, data } = res.data;
-        if (res.status === 200) {
-          toast.success(message, {...defaultProps});
-          if (page === 1) {
-            handleFetchNoti();
-          } else {
-            setPage(1);
-          }
-        } else {
-          console.log(message)
-          toast.error(message, {...defaultProps});
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-      });
+      }),
+      '正在標記已讀',
+    );
+    if (!res) return;
+    if (page === 1) handleFetchNoti();
+    else setPage(1);
   };
 
   return (

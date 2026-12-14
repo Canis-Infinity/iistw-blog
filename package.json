@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "@gerhobbelt/markdown-it-kbd": "^2.2.2-10",
     "@tippyjs/react": "^4.2.6",
     "@vavt/cm-extension": "^1.1.0",
@@ -19,6 +20,7 @@
     "clsx": "^2.0.0",
     "framer-motion": "^10.16.4",
     "js-cookie": "^3.0.6",
+    "lucide-react": "^1.31.0",
     "markdown-it-abbr": "^2.0.0",
     "markdown-it-anchor": "^8.6.7",
     "markdown-it-footnote": "^4.0.0",
@@ -36,7 +38,6 @@
     "react": "^18",
     "react-dom": "^18",
     "react-icons": "^4.11.0",
-    "react-toastify": "^11.0.5",
     "remixicon": "^3.5.0",
     "screenfull": "^6.0.2",
     "use-debounce": "^9.0.4"

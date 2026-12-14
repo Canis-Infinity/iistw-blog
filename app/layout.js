@@ -1,5 +1,5 @@
 import { Providers } from './providers';
-import ToastProvider from '@/provider/ToastProvider';
+import { Toaster } from '@/components/ui/toast';
 import NextTopLoader from 'nextjs-toploader';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -111,7 +111,6 @@ export default function RootLayout({ children }) {
     <html lang="en" suppressHydrationWarning>
       <body>
         <Providers>
-          <ToastProvider />
           <NextTopLoader />
           {isMaintenence ? (
             <Maintenence />
@@ -123,6 +122,7 @@ export default function RootLayout({ children }) {
               <BackToTop />
             </>
           )}
+          <Toaster />
         </Providers>
       </body>
     </html>

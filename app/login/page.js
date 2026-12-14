@@ -2,7 +2,6 @@
 import { API_BASE_URL } from '@/lib/config';
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import Link from 'next/link';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -10,26 +9,11 @@ import pageStyles from '@/styles/page.module.css';
 import formStyles from '@/styles/form.module.css';
 import styles from './index.module.css';
 import { MdRemoveRedEye } from 'react-icons/md';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
 export default function Login() {
-  const { theme } = useTheme();
-
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme: theme,
-    // transition: bounce,
-  };
-
   const router = useRouter();
 
   const formRef = useRef(null);
@@ -38,33 +22,19 @@ export default function Login() {
 
   const [btnDisabled, setBtnDisabled] = useState(false);
 
-  const submitToast = useRef(null);
-
-  const handleLogin = (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
     setBtnDisabled(true);
-    submitToast.current = toast.loading('登入中', {...defaultProps});
     const formData = new FormData(formRef.current);
-    const data = Object.fromEntries(formData);
-    axios
-      .post(`${API_BASE_URL}/api/blog/login`, formData).then((res) => {
-        if (res.status === 200) {
-          toast.update(submitToast.current, { render: `${res.data.message}！將於三秒後跳轉至首頁！`, type: "success", isLoading: false, ...defaultProps });
-          Cookies.set('token', JSON.stringify(res.data));
-          setTimeout(() => {
-            router.push('/');
-          }, 3000);
-        } else {
-          toast.update(submitToast.current, { render: res.data.message, type: "error", isLoading: false, ...defaultProps });
-          return;
-        }
-      })
-      .catch((error) => {
-        console.log('error', error);
-        toast.update(submitToast.current, { render: error, type: "error", isLoading: false, ...defaultProps });
-        return;
-      });
+    const res = await notifyRequest(
+      axios.post(`${API_BASE_URL}/api/blog/login`, formData),
+      '登入中',
+      '三秒後將前往首頁。',
+    );
     setBtnDisabled(false);
+    if (!res) return;
+    Cookies.set('token', JSON.stringify(res.data));
+    setTimeout(() => router.push('/'), 3000);
   };
 
   const handlePasswordToggle = () => {

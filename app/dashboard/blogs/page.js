@@ -1,7 +1,6 @@
 'use client';
 import { API_BASE_URL } from '@/lib/config';
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useTheme } from 'next-themes';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -14,8 +13,7 @@ import clsx from 'clsx';
 import tableStyles from '@/styles/table.module.css';
 import styles from './index.module.css';
 import { ImSpinner8 } from 'react-icons/im';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
 import { getToken } from '@/utils/getToken';
 
@@ -40,25 +38,11 @@ export default function Blogs() {
     }
   }, []);
 
-  const { theme } = useTheme();
-
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme: theme,
-    // transition: bounce,
-  };
 
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -134,32 +118,17 @@ export default function Blogs() {
     handleFetchArticles();
   }, [handleFetchArticles]);
 
-  const deleteToast = useRef(null);
-
-  const handleDelete = (articleId) => {
-    deleteToast.current = toast.loading('部落格刪除中', {...defaultProps});
-    axios
-      .delete(`${API_BASE_URL}/api/blog/${articleId}`, {
+  const handleDelete = async (articleId) => {
+    const res = await notifyRequest(
+      axios.delete(`${API_BASE_URL}/api/blog/${articleId}`, {
         headers: {
           Authorization: userData.token,
         },
-      })
-      .then((res) => {
-        const { message } = res.data;
-        if (res.status === 200) {
-          toast.update(deleteToast.current, { render: res.data.message, type: "success", isLoading: false, ...defaultProps });
-          handleFetchArticles();
-          return;
-        } else {
-          toast.update(deleteToast.current, { render: res.data.message, type: "error", isLoading: false, ...defaultProps });
-          return;
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        toast.update(deleteToast.current, { render: error, type: "error", isLoading: false, ...defaultProps });
-        return;
-      });
+      }),
+      '部落格刪除中',
+    );
+    if (!res) return;
+    handleFetchArticles();
   };
 
   return (

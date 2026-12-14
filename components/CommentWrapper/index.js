@@ -8,8 +8,7 @@ import Button from '@/components/Button';
 import Link from 'next/link';
 import DataStatus from '@/components/DataStatus';
 import Floor from '@/components/CommentWrapper/Floor';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
 import { RiInformationFill } from 'react-icons/ri';
 import formStyles from '@/styles/form.module.css';
@@ -28,8 +27,6 @@ export default function Publish({ theme, articleId, title, publisher }) {
   const [btnDisabled, setBtnDisabled] = useState(false);
 
   const formRef = useRef(null);
-  const submitCommentToast = useRef(null);
-
   useEffect(() => {
     setUserData(getToken());
   }, []);
@@ -46,17 +43,6 @@ export default function Publish({ theme, articleId, title, publisher }) {
   useEffect(() => {
     handleFetchComment();
   }, [handleFetchComment]);
-
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme,
-  };
 
   const onUploadImg = async (files, callback) => {
     const res = await Promise.all(
@@ -81,13 +67,9 @@ export default function Publish({ theme, articleId, title, publisher }) {
     callback(res.map((item) => item.data.url));
   };
 
-  const handleComment = (event) => {
+  const handleComment = async (event) => {
     event.preventDefault();
     setBtnDisabled(true);
-
-    submitCommentToast.current = toast.loading('新增留言中', {
-      ...defaultProps,
-    });
 
     const formData = new FormData(formRef.current);
     formData.append('articleId', articleId);
@@ -95,36 +77,19 @@ export default function Publish({ theme, articleId, title, publisher }) {
     formData.append('publisher', publisher);
     formData.append('content', text);
 
-    axios
-      .post(`${API_BASE_URL}/api/blog/comment`, formData, {
+    const res = await notifyRequest(
+      axios.post(`${API_BASE_URL}/api/blog/comment`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
           Authorization: userData.token,
         },
-      })
-      .then((res) => {
-        toast.update(submitCommentToast.current, {
-          render: res.data.message,
-          type: res.status === 200 ? 'success' : 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-
-        if (res.status === 200) {
-          setText('');
-          handleFetchComment();
-        }
-      })
-      .catch((error) => {
-        toast.update(submitCommentToast.current, {
-          render: String(error),
-          type: 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-        console.log(error);
-      })
-      .finally(() => setBtnDisabled(false));
+      }),
+      '新增留言中',
+    );
+    setBtnDisabled(false);
+    if (!res) return;
+    setText('');
+    handleFetchComment();
   };
 
   return (

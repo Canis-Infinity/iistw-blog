@@ -28,8 +28,8 @@ import Textarea from '@/components/Textarea';
 import Tags from '@yaireo/tagify/dist/react.tagify';
 import '@yaireo/tagify/dist/tagify.css';
 import { useDebouncedCallback } from 'use-debounce';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from '@/components/ui/toast';
+import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
 import { MdOutlineFormatColorText } from 'react-icons/md';
 import { BsEmojiSmileFill, BsFillFileEarmarkPdfFill } from 'react-icons/bs';
@@ -131,18 +131,6 @@ export default function Publish() {
     setMounted(true);
   }, []);
 
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme: theme,
-    // transition: bounce,
-  };
-
   const onUploadImg = async (files, callback) => {
     const res = await Promise.all(
       files.map((file) => {
@@ -239,13 +227,8 @@ export default function Publish() {
     },
   };
 
-  const submitPublishToast = useRef(null);
-
-  const handlePublish = (event) => {
+  const handlePublish = async (event) => {
     event.preventDefault();
-    submitPublishToast.current = toast.loading('新增部落格中', {
-      ...defaultProps,
-    });
     const formData = new FormData(formRef.current);
     formData.append('body', text);
     formData.append('tags', JSON.stringify(tagifyRef.current.value));
@@ -254,86 +237,37 @@ export default function Publish() {
     const data = Object.fromEntries(formData);
     // console.log(data);
     if (data.cover.size === 0) {
-      toast.update(submitPublishToast.current, {
-        render: '封面不能為空',
-        type: 'error',
-        isLoading: false,
-        ...defaultProps,
-      });
+      toast.add({ type: 'error', title: '封面不能為空' });
       return;
     }
     if (!data.title) {
-      toast.update(submitPublishToast.current, {
-        render: '標題不能為空',
-        type: 'error',
-        isLoading: false,
-        ...defaultProps,
-      });
+      toast.add({ type: 'error', title: '標題不能為空' });
       return;
     }
     if (!data.intro) {
-      toast.update(submitPublishToast.current, {
-        render: '簡短介紹不能為空',
-        type: 'error',
-        isLoading: false,
-        ...defaultProps,
-      });
+      toast.add({ type: 'error', title: '簡短介紹不能為空' });
       return;
     }
     if (!data.body) {
-      toast.update(submitPublishToast.current, {
-        render: '內文不能為空',
-        type: 'error',
-        isLoading: false,
-        ...defaultProps,
-      });
+      toast.add({ type: 'error', title: '內文不能為空' });
       return;
     }
-    axios
-      .post(`${API_BASE_URL}/api/blog`, formData, {
+    const res = await notifyRequest(
+      axios.post(`${API_BASE_URL}/api/blog`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
           Authorization: userData.token,
         },
-      })
-      .then((res) => {
-        if (res.status === 200) {
-          toast.update(submitPublishToast.current, {
-            render: `${res.data.message}，將自動導向至部落格列表頁面`,
-            type: 'success',
-            isLoading: false,
-            ...defaultProps,
-          });
-          setTimeout(() => {
-            router.replace('/dashboard/blogs?type=published');
-          }, 3000);
-        } else {
-          toast.update(submitPublishToast.current, {
-            render: res.data.message,
-            type: 'error',
-            isLoading: false,
-            ...defaultProps,
-          });
-          return;
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        toast.update(submitPublishToast.current, {
-          render: error,
-          type: 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-        return;
-      });
+      }),
+      '新增部落格中',
+      '即將前往部落格列表。',
+    );
+    if (!res) return;
+    setTimeout(() => router.replace('/dashboard/blogs?type=published'), 3000);
   };
 
-  const submitDraftToast = useRef(null);
-
-  const handleDraft = (event) => {
+  const handleDraft = async (event) => {
     event.preventDefault();
-    submitDraftToast.current = toast.loading('新增草稿中', { ...defaultProps });
     const formData = new FormData(formRef.current);
     formData.append('body', text);
     formData.append('tags', JSON.stringify(tagifyRef.current.value));
@@ -342,52 +276,21 @@ export default function Publish() {
     const data = Object.fromEntries(formData);
     // console.log(data);
     if (!data.title) {
-      toast.update(submitDraftToast.current, {
-        render: '標題不能為空',
-        type: 'error',
-        isLoading: false,
-        ...defaultProps,
-      });
+      toast.add({ type: 'error', title: '標題不能為空' });
       return;
     }
-    axios
-      .post(`${API_BASE_URL}/api/blog`, formData, {
+    const res = await notifyRequest(
+      axios.post(`${API_BASE_URL}/api/blog`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
           Authorization: userData.token,
         },
-      })
-      .then((res) => {
-        if (res.status === 200) {
-          toast.update(submitDraftToast.current, {
-            render: `${res.data.message}，將自動導向至部落格列表頁面`,
-            type: 'success',
-            isLoading: false,
-            ...defaultProps,
-          });
-          setTimeout(() => {
-            router.replace('/dashboard/blogs?type=draft');
-          }, 3000);
-        } else {
-          toast.update(submitDraftToast.current, {
-            render: res.data.message,
-            type: 'error',
-            isLoading: false,
-            ...defaultProps,
-          });
-          return;
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        toast.update(submitDraftToast.current, {
-          render: error,
-          type: 'error',
-          isLoading: false,
-          ...defaultProps,
-        });
-        return;
-      });
+      }),
+      '新增草稿中',
+      '即將前往部落格列表。',
+    );
+    if (!res) return;
+    setTimeout(() => router.replace('/dashboard/blogs?type=draft'), 3000);
   };
 
   const handleReset = () => {
@@ -402,7 +305,7 @@ export default function Publish() {
     const formData = new FormData(event.target);
     const csbURL = formData.get('csbURL');
     if (!csbURL) {
-      toast.error('連結不能為空', { ...defaultProps });
+      toast.add({ type: 'error', title: '連結不能為空' });
       return;
     }
     handleSnippet('csb', { url: csbURL });
@@ -417,11 +320,11 @@ export default function Publish() {
     const ecTitle = formData.get('ecTitle');
     const ecURL = formData.get('ecURL');
     if (!ecTitle) {
-      toast.error('標題不能為空', { ...defaultProps });
+      toast.add({ type: 'error', title: '標題不能為空' });
       return;
     }
     if (!ecURL) {
-      toast.error('連結不能為空', { ...defaultProps });
+      toast.add({ type: 'error', title: '連結不能為空' });
       return;
     }
     handleSnippet('ec', { title: ecTitle, url: ecURL });
@@ -433,7 +336,7 @@ export default function Publish() {
       navigator.clipboard.writeText(
         `<a target="_blank" href="${obj?.url}" class="csb"></a>`
       );
-      toast.success('已複製 CodeSandbox 按鈕', { ...defaultProps });
+      toast.add({ type: 'success', title: '已複製 CodeSandbox 按鈕' });
     } else if (type === 'ec') {
       navigator.clipboard.writeText(
         `<a target="_blank" href="${obj?.url}" class="embedCard">
@@ -449,7 +352,7 @@ export default function Publish() {
   </div>
 </a>`
       );
-      toast.success('已複製引文連結按鈕', { ...defaultProps });
+      toast.add({ type: 'success', title: '已複製引文連結按鈕' });
     }
   };
 

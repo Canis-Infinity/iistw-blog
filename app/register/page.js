@@ -2,7 +2,6 @@
 import { API_BASE_URL } from '@/lib/config';
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import Link from 'next/link';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -11,25 +10,10 @@ import formStyles from '@/styles/form.module.css';
 import styles from './index.module.css';
 import { MdRemoveRedEye } from 'react-icons/md';
 import { RiInformationFill } from 'react-icons/ri';
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
 
 export default function Register() {
-  const { theme } = useTheme();
-
-  const defaultProps = {
-    position: 'top-center',
-    autoClose: 3000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    pauseOnFocusLoss: true,
-    draggable: true,
-    theme: theme,
-    // transition: bounce,
-  };
-
   const router = useRouter();
 
   const formRef = useRef(null);
@@ -38,33 +22,19 @@ export default function Register() {
 
   const [btnDisabled, setBtnDisabled] = useState(false);
 
-  const submitToast = useRef(null);
-
-  const handleRegister = (event) => {
+  const handleRegister = async (event) => {
     event.preventDefault();
     setBtnDisabled(true);
-    submitToast.current = toast.loading('註冊中', {...defaultProps});
     const formData = new FormData(formRef.current);
-    const data = Object.fromEntries(formData);
-    axios
-      .post(`${API_BASE_URL}/api/blog/register`, formData).then((res) => {
-        if (res.status === 200) {
-          toast.update(submitToast.current, { render: `${res.data.message}！將於三秒後跳轉至登入頁！`, type: "success", isLoading: false, ...defaultProps });
-          localStorage.setItem('token', JSON.stringify(res.data));
-          setTimeout(() => {
-            router.push('/login');
-          }, 3000);
-        } else {
-          toast.update(submitToast.current, { render: res.data.message, type: "error", isLoading: false, ...defaultProps });
-          return;
-        }
-      })
-      .catch((error) => {
-        console.log('error', error);
-        toast.update(submitToast.current, { render: error, type: "error", isLoading: false, ...defaultProps });
-        return;
-      });
+    const res = await notifyRequest(
+      axios.post(`${API_BASE_URL}/api/blog/register`, formData),
+      '註冊中',
+      '三秒後將前往登入頁。',
+    );
     setBtnDisabled(false);
+    if (!res) return;
+    localStorage.setItem('token', JSON.stringify(res.data));
+    setTimeout(() => router.push('/login'), 3000);
   };
 
   const handlePasswordToggle = () => {

@@ -1,0 +1,75 @@
+.viewport {
+  position: fixed;
+  z-index: 10000;
+  inset: auto 1rem 1rem;
+  max-width: 24rem;
+  margin-left: auto;
+  pointer-events: none;
+}
+
+.toast {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: calc(1000 - var(--toast-index));
+  height: var(--toast-frontmost-height, var(--toast-height));
+  border: 1px solid var(--toast-background-color);
+  border-radius: 1rem;
+  color: var(--font-color);
+  background: var(--background-color2);
+  box-shadow: 0 10px 20px #0002;
+  pointer-events: auto;
+  transform-origin: bottom;
+  transform: translate(var(--toast-swipe-movement-x), calc(var(--toast-swipe-movement-y) - var(--toast-index) * .75rem)) scale(max(0, 1 - var(--toast-index) * .1));
+  transition: transform .5s cubic-bezier(.22, 1, .36, 1), opacity .5s, height .15s;
+}
+
+.toast[data-expanded] {
+  height: var(--toast-height);
+  transform: translate(var(--toast-swipe-movement-x), calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * .75rem));
+}
+
+.toast::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: .8rem;
+}
+
+.toast[data-starting-style], .toast[data-ending-style] { transform: translateY(150%); }
+.toast[data-swipe-direction="right"][data-ending-style] { transform: translateX(150%); }
+.toast[data-limited], .content[data-behind]:not([data-expanded]) { opacity: 0; }
+
+.content {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  height: 100%;
+  padding: 1rem;
+  overflow: hidden;
+}
+
+.icon { flex: none; }
+.toast[data-type="error"] .icon { color: #ef4444; }
+.toast[data-type="loading"] .icon { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.title, .description { margin: 0; font-size: .875rem; line-height: 1.45; font-weight: 500; }
+.description { color: var(--font-color2); font-weight: 400; }
+.title + .description { margin-top: .25rem; }
+.close, .action {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: .4rem;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--font-color2);
+  cursor: pointer;
+}
+.close:hover, .action:hover { background: var(--toast-background-color); }
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: none; }
+  .toast[data-type="loading"] .icon { animation: none; }
+}
