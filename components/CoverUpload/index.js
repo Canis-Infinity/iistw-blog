@@ -5,20 +5,20 @@ import styles from './index.module.css';
 import { RiInbox2Line } from 'react-icons/ri';
 
 export default function CoverUpload({ name, id, coverRef, cover, original, upload }) {
-  const [imgSrc, setImgSrc] = useState(null);
+  const file = cover?.[0];
+  const [preview, setPreview] = useState(null);
+  const imgSrc = file && preview?.file === file ? preview.url : original;
 
   useEffect(() => {
-    if (cover && cover[0]) {
-      const files = cover;
-      let reader = new FileReader();
-      reader.onload = function (event) {
-        setImgSrc(event.target.result);
-      };
-      reader.readAsDataURL(files[0]);
-    } else {
-      setImgSrc(original ? original : null);
-    }
-  }, [cover, original]);
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setPreview({ file, url: reader.result });
+    reader.readAsDataURL(file);
+    return () => {
+      reader.onload = null;
+      reader.abort();
+    };
+  }, [file]);
 
   return (
     <div className={styles.wrapper}>

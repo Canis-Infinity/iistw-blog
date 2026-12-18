@@ -1,5 +1,11 @@
 # 部落格網站
 
+## 正式站對應
+
+本專案 `blog` 部署於 `/home/blog.iistw.com`，Nginx 將 [blog-old.iistw.com](https://blog-old.iistw.com) 轉送至 6006。
+
+[blog.iistw.com](https://blog.iistw.com) 使用另一個專案 `blog-v2`，部署於 `/home/blog-old.iistw.com`，使用 6004。
+
 ## 技術環境
 
 ### 前端

@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/lib/config';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import clsx from 'clsx';
@@ -40,19 +40,17 @@ export default function Article({
     once: true,
   });
 
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    setIsVisible(isInView);
-    if (isInView) {
-      setTimeout(() => {
-        setIsVisible(false);
-      }, 300)
-    }
-  }, [isInView]);
+  const [animationDone, setAnimationDone] = useState(false);
 
   return (
-    <Link ref={ref} href={`/article/${_id}`} className={clsx(styles.wrapper, {[styles.slider]: isVisible, [styles.hide]: !isInView})}>
+    <Link
+      ref={ref}
+      href={`/article/${_id}`}
+      className={clsx(styles.wrapper, { [styles.slider]: isInView && !animationDone, [styles.hide]: !isInView })}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setAnimationDone(true);
+      }}
+    >
       <div className={styles.info}>
         <span className={styles.datetime}>{moment(createdAt).format('YYYY-MM-DD HH:MM:SS')}</span>
         <h3 className={styles.title}>{title}</h3>

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useMounted } from '@/hooks/useMounted';
 import { useTheme } from 'next-themes';
 import DataStatus from '@/components/DataStatus';
 import Post from '@/components/atricle/Post';
@@ -9,11 +9,7 @@ import pageStyles from '@/styles/page.module.css';
 export default function Wrapper({ articleId, data }) {
   const { theme } = useTheme();
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   return (
     <main className={pageStyles.wrapper}>

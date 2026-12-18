@@ -1,4 +1,5 @@
 'use client';
+import { useMounted } from '@/hooks/useMounted';
 import { API_BASE_URL } from '@/lib/config';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -39,7 +40,7 @@ import { TbArticle } from 'react-icons/tb';
 import pageStyles from '@/styles/page.module.css';
 import formStyles from '@/styles/form.module.css';
 import styles from './index.module.css';
-import { getToken } from '@/utils/getToken';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 config({
   editorConfig: {
@@ -114,22 +115,11 @@ const toolbar = [
 export default function Publish() {
   const router = useRouter();
 
-  const [userData, setUserData] = useState({});
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const currentUser = getToken();
-      setUserData(currentUser);
-    }
-  }, []);
+  const userData = useCurrentUser();
 
   const { theme } = useTheme();
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   const onUploadImg = async (files, callback) => {
     const res = await Promise.all(

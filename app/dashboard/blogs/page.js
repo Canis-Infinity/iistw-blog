@@ -1,6 +1,7 @@
 'use client';
 import { API_BASE_URL } from '@/lib/config';
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
+import { useDashboardList } from '@/hooks/useDashboardList';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -15,7 +16,7 @@ import styles from './index.module.css';
 import { ImSpinner8 } from 'react-icons/im';
 import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
-import { getToken } from '@/utils/getToken';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 const Loading = ({ content }) => {
   return (
@@ -29,25 +30,12 @@ const Loading = ({ content }) => {
 };
 
 export default function Blogs() {
-  const [userData, setUserData] = useState({});
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const currentUser = getToken();
-      setUserData(currentUser);
-    }
-  }, []);
-
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const userData = useCurrentUser();
 
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const activeTab = searchParams.get('type') || 'published';
+  const activeTab = searchParams.get('type') === 'draft' ? 'draft' : 'published';
 
   const tabs = [
     {
@@ -67,56 +55,11 @@ export default function Blogs() {
   };
 
   const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-
-  const handlePageChange = (page) => {
-    setPage(page);
-  };
-
-  const [isLoading, setIsLoading] = useState(true);
-
-  const [articleData, setArticleData] = useState([]);
+  const { data: articleData, total, page: currentPage, isLoading, error, refresh } =
+    useDashboardList(activeTab, userData?.token, page);
 
   const [loading, setLoading] = useState(true);
-
-  const handleImageLoad = () => {
-    setLoading(false);
-  };
-
-  const handleFetchArticles = useCallback(() => {
-    if (!userData.token) return;
-    setIsLoading(true);
-    axios
-      .get(`${API_BASE_URL}/api/blog/${activeTab}?page=${page}`, {
-        headers: {
-          Authorization: userData.token,
-        },
-      })
-      .then((res) => {
-        const { message, data, page, total } = res.data;
-        if (res.status === 200) {
-          setArticleData(data);
-          setPage(page);
-          setTotal(total);
-          setIsLoading(false);
-        } else {
-          console.log(message)
-          setPage(1);
-          setTotal(0);
-          setIsLoading(false);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        setPage(1);
-        setTotal(0);
-        setIsLoading(false);
-      });
-  }, [userData, activeTab, page]);
-
-  useEffect(() => {
-    handleFetchArticles();
-  }, [handleFetchArticles]);
+  const handleImageLoad = () => setLoading(false);
 
   const handleDelete = async (articleId) => {
     const res = await notifyRequest(
@@ -128,7 +71,7 @@ export default function Blogs() {
       '部落格刪除中',
     );
     if (!res) return;
-    handleFetchArticles();
+    refresh();
   };
 
   return (
@@ -139,7 +82,9 @@ export default function Blogs() {
       </div>
       <div className={styles.wrapper}>
         {
-          isLoading ? (
+          error ? (
+            <DataStatus type="error" content={error} />
+          ) : isLoading ? (
             <DataStatus type="loading" content="正在獲取部落格列表" />
           ) : articleData.length === 0 ? (
             <DataStatus type="empty" content="暫無部落格" />
@@ -210,7 +155,7 @@ export default function Blogs() {
                   }
                 </div>
               </div>
-              <Pagination total={total} current={page} handlePageChange={handlePageChange} />
+              <Pagination total={total} current={currentPage} handlePageChange={setPage} />
             </>
           )
         }

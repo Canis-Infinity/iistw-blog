@@ -13,7 +13,7 @@ import axios from 'axios';
 import { RiInformationFill } from 'react-icons/ri';
 import formStyles from '@/styles/form.module.css';
 import styles from './index.module.css';
-import { getToken } from '@/utils/getToken';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 const EditorClient = dynamic(() => import('./EditorClient'), { ssr: false });
 
@@ -21,15 +21,12 @@ const formatCopiedText = (text) =>
   `${text}\n\n- 來源：Infinity 資訊部落格（https://blog.iistw.com/）`;
 
 export default function Publish({ theme, articleId, title, publisher }) {
-  const [userData, setUserData] = useState({});
+  const userData = useCurrentUser();
   const [commentData, setCommentData] = useState([]);
   const [text, setText] = useState('');
   const [btnDisabled, setBtnDisabled] = useState(false);
 
   const formRef = useRef(null);
-  useEffect(() => {
-    setUserData(getToken());
-  }, []);
 
   const handleFetchComment = useCallback(() => {
     axios

@@ -1,6 +1,7 @@
 'use client';
 import { API_BASE_URL } from '@/lib/config';
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
+import { useDashboardList } from '@/hooks/useDashboardList';
 import Link from 'next/link';
 import Image from 'next/image';
 import Button from '@/components/Button';
@@ -15,23 +16,10 @@ import { MdChat } from 'react-icons/md';
 import { RiHeart3Fill } from 'react-icons/ri';
 import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
-import { getToken } from '@/utils/getToken';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 export default function Notifications() {
-  const [userData, setUserData] = useState({});
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const currentUser = getToken();
-      setUserData(currentUser);
-    }
-  }, []);
-
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const userData = useCurrentUser();
 
   const [activeTab, setActiveTab] = useState('all');
 
@@ -58,52 +46,11 @@ export default function Notifications() {
   };
 
   const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-
-  const handlePageChange = (page) => {
-    setPage(page);
-  };
-
-  const [isLoading, setIsLoading] = useState(true);
-
-  const [notiData, setNotiData] = useState([]);
-
-  const handleFetchNoti = useCallback(() => {
-    if (!userData.token) return;
-    setIsLoading(true);
-    axios
-      .get(`${API_BASE_URL}/api/blog/noti?type=${activeTab}&page=${page}`, {
-        headers: {
-          Authorization: userData.token,
-        },
-      })
-      .then((res) => {
-        const { message, data, page, total } = res.data;
-        if (res.status === 200) {
-          setNotiData(data);
-          setPage(page);
-          setTotal(total);
-          setIsLoading(false);
-        } else {
-          console.log(message)
-          setPage(1);
-          setTotal(0);
-          setIsLoading(false);
-        }
-      })
-      .catch((error) => {
-        console.log(error);
-        setPage(1);
-        setTotal(0);
-        setIsLoading(false);
-      });
-  }, [userData, activeTab, page]);
-
-  useEffect(() => {
-    handleFetchNoti();
-  }, [handleFetchNoti]);
+  const { data: notiData, total, page: currentPage, isLoading, error, refresh } =
+    useDashboardList(`noti?type=${encodeURIComponent(activeTab)}`, userData?.token, page);
 
   const handleMarkAllAsRead = async () => {
+    if (!userData?.token) return;
     const res = await notifyRequest(
       axios.patch(`${API_BASE_URL}/api/blog/noti`, null, {
         headers: {
@@ -113,7 +60,7 @@ export default function Notifications() {
       '正在標記已讀',
     );
     if (!res) return;
-    if (page === 1) handleFetchNoti();
+    if (page === 1) refresh();
     else setPage(1);
   };
 
@@ -132,7 +79,9 @@ export default function Notifications() {
       </div>
       <div className={styles.wrapper}>
         {
-          isLoading ? (
+          error ? (
+            <DataStatus type="error" content={error} />
+          ) : isLoading ? (
             <DataStatus type="loading" content="正在獲取通知" />
           ) : notiData.length === 0 ? (
             <DataStatus type="empty" content="暫無通知" />
@@ -174,7 +123,7 @@ export default function Notifications() {
                   })
                 }
               </div>
-              <Pagination total={total} current={page} handlePageChange={handlePageChange} />
+              <Pagination total={total} current={currentPage} handlePageChange={setPage} />
             </>
           )
         }

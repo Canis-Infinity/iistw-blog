@@ -11,7 +11,7 @@ import styles from './index.module.css';
 import { MdRemoveRedEye } from 'react-icons/md';
 import { notifyRequest } from '@/lib/notifyRequest';
 import axios from 'axios';
-import Cookies from 'js-cookie';
+import { updateSession } from '@/hooks/useCurrentUser';
 
 export default function Login() {
   const router = useRouter();
@@ -33,7 +33,7 @@ export default function Login() {
     );
     setBtnDisabled(false);
     if (!res) return;
-    Cookies.set('token', JSON.stringify(res.data));
+    updateSession(res.data);
     setTimeout(() => router.push('/'), 3000);
   };
 

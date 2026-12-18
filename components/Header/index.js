@@ -15,8 +15,8 @@ import { TbArticle, TbBell } from 'react-icons/tb';
 import { useTheme } from 'next-themes';
 import { toast } from '@/components/ui/toast';
 import axios from 'axios';
-import Cookies from 'js-cookie';
-import { getToken } from '@/utils/getToken';
+import { useMounted } from '@/hooks/useMounted';
+import { updateSession, useCurrentUser } from '@/hooks/useCurrentUser';
 
 export default function Header() {
   const { theme, setTheme } = useTheme();
@@ -25,25 +25,13 @@ export default function Header() {
     setTheme(theme === 'light' ? 'dark' : 'light');
   };
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   const router = useRouter();
   const pathname = usePathname();
 
-  const [auth, setAuth] = useState(true);
-  const [userData, setUserData] = useState({});
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const currentUser = getToken();
-      setAuth(currentUser ? true : false);
-      setUserData(currentUser);
-    }
-  }, [pathname]);
+  const userData = useCurrentUser();
+  const auth = Boolean(userData);
 
   const [notiCount, setNotiCount] = useState(false);
 
@@ -75,8 +63,7 @@ export default function Header() {
   }, [pathname, handleFetchNoti]);
 
   const handleLogout = () => {
-    // localStorage.removeItem('token');
-    Cookies.remove('token');
+    updateSession(null);
     toast.add({ type: 'success', title: '登出成功！將於三秒後跳轉至登入頁！' });
     setTimeout(() => {
       router.push('/login');

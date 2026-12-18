@@ -6,7 +6,7 @@
     "dev": "next dev --webpack -p 6006",
     "build": "next build --webpack",
     "start": "next start -p 6006",
-    "lint": "next lint",
+    "lint": "eslint .",
     "test": "vitest run"
   },
   "dependencies": {

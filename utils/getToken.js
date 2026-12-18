@@ -1,11 +1,12 @@
 import Cookies from 'js-cookie';
 
-export function getToken() {
-  if (!Cookies.get('token')) return null;
-  const tokenData = JSON.parse(Cookies.get('token'));
-  const data = {
-    ...tokenData.user,
-    token: tokenData.token,
+export function getToken(cookie = Cookies.get('token')) {
+  if (!cookie) return null;
+  try {
+    const session = JSON.parse(cookie);
+    if (!session?.user || typeof session.token !== 'string' || !session.token) return null;
+    return { ...session.user, token: session.token };
+  } catch {
+    return null;
   }
-  return data;
 }
